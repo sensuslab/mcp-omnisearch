@@ -30,17 +30,22 @@ export const setup_handlers = (server: McpServer<GenericSchema>) => {
 									enhancement: Array.from(
 										available_providers.enhancement,
 									),
+									specialized: Array.from(
+										available_providers.specialized,
+									),
 								},
 								available_count: {
 									search: available_providers.search.size,
 									ai_response: available_providers.ai_response.size,
 									processing: available_providers.processing.size,
 									enhancement: available_providers.enhancement.size,
+									specialized: available_providers.specialized.size,
 									total:
 										available_providers.search.size +
 										available_providers.ai_response.size +
 										available_providers.processing.size +
-										available_providers.enhancement.size,
+										available_providers.enhancement.size +
+										available_providers.specialized.size,
 								},
 							},
 							null,

@@ -2,6 +2,7 @@ import { JinaGroundingProvider } from './enhancement/jina_grounding/index.js';
 import { KagiEnrichmentProvider } from './enhancement/kagi_enrichment/index.js';
 import { KagiSummarizerProvider } from './processing/kagi_summarizer/index.js';
 import { TavilyExtractProvider } from './processing/tavily_extract/index.js';
+import { ApiDocIntelligenceProvider } from './specialized/api_doc_intelligence.js';
 import { UnifiedAISearchProvider } from './unified/ai_search.js';
 import { UnifiedExaProcessProvider } from './unified/exa_process.js';
 import { UnifiedFirecrawlProvider } from './unified/firecrawl_process.js';
@@ -13,6 +14,7 @@ import { config } from '../config/env.js';
 import {
 	available_providers,
 	register_ai_search_provider,
+	register_api_doc_context_provider,
 	register_enhancement_provider,
 	register_exa_process_provider,
 	register_firecrawl_process_provider,
@@ -141,6 +143,21 @@ export const initialize_providers = () => {
 		register_enhancement_provider(new KagiEnrichmentProvider());
 	}
 
+	// Initialize specialized providers
+	// API Doc Intelligence requires Firecrawl (and optionally web search)
+	if (has_firecrawl) {
+		try {
+			register_api_doc_context_provider(
+				new ApiDocIntelligenceProvider(),
+			);
+		} catch (error) {
+			console.error(
+				'Failed to initialize API Documentation Intelligence:',
+				error instanceof Error ? error.message : 'Unknown error',
+			);
+		}
+	}
+
 	// Log available providers
 	console.error('Available providers:');
 	if (available_providers.search.size > 0) {
@@ -173,5 +190,13 @@ export const initialize_providers = () => {
 		);
 	} else {
 		console.error('- Enhancement: None available (missing API keys)');
+	}
+
+	if (available_providers.specialized.size > 0) {
+		console.error(
+			`- Specialized: ${Array.from(available_providers.specialized).join(', ')}`,
+		);
+	} else {
+		console.error('- Specialized: None available (missing dependencies)');
 	}
 };

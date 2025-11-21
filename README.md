@@ -138,6 +138,24 @@ and parameters:
 - **Jina AI Grounding**: Real-time fact verification against web
   knowledge
 
+### 🎓 Specialized Intelligence Tools
+
+- **API Documentation Intelligence**: Automatically discover, crawl,
+  and organize API documentation into a comprehensive, structured
+  context document. Extracts authentication methods, endpoints, error
+  codes, webhooks, pagination patterns, rate limits, and usage notes.
+  Perfect for LLM-assisted API integration and development.
+  - **Query-based Discovery**: Search for documentation (e.g., "Stripe
+    API documentation")
+  - **Direct URL Support**: Provide documentation URL directly
+  - **Configurable Depth**: Basic (faster, ~20 pages) or Advanced
+    (comprehensive, ~50 pages)
+  - **Rich Output**: Overview, authentication, endpoints, errors,
+    webhooks, pagination, versioning, rate limits, usage notes, and
+    source references
+  - See [API_DOC_INTELLIGENCE.md](./API_DOC_INTELLIGENCE.md) for
+    detailed documentation
+
 ## Flexible API Key Requirements
 
 MCP Omnisearch is designed to work with the API keys you have

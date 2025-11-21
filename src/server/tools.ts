@@ -2,6 +2,7 @@ import { McpServer } from 'tmcp';
 import type { GenericSchema } from 'valibot';
 import * as v from 'valibot';
 import {
+	ApiDocContextProvider,
 	EnhancementProvider,
 	ProcessingProvider,
 	SearchProvider,
@@ -16,6 +17,7 @@ export const available_providers = {
 	ai_response: new Set<string>(),
 	processing: new Set<string>(),
 	enhancement: new Set<string>(),
+	specialized: new Set<string>(),
 };
 
 class ToolRegistry {
@@ -28,6 +30,7 @@ class ToolRegistry {
 		new Map();
 	private enhancement_providers: Map<string, EnhancementProvider> =
 		new Map();
+	private api_doc_context_provider?: ApiDocContextProvider;
 
 	register_web_search_provider(provider: SearchProvider) {
 		this.web_search_provider = provider;
@@ -66,6 +69,13 @@ class ToolRegistry {
 	register_enhancement_provider(provider: EnhancementProvider) {
 		this.enhancement_providers.set(provider.name, provider);
 		available_providers.enhancement.add(provider.name);
+	}
+
+	register_api_doc_context_provider(
+		provider: ApiDocContextProvider,
+	) {
+		this.api_doc_context_provider = provider;
+		available_providers.specialized.add(provider.name);
 	}
 
 	setup_tool_handlers(server: McpServer<GenericSchema>) {
@@ -476,6 +486,80 @@ class ToolRegistry {
 				},
 			);
 		});
+
+		// Register API documentation context tool
+		if (this.api_doc_context_provider) {
+			server.tool(
+				{
+					name: 'api_doc_context',
+					description: this.api_doc_context_provider.description,
+					schema: v.object({
+						query: v.optional(
+							v.pipe(
+								v.string(),
+								v.description(
+									'Search query for API documentation (e.g., "Stripe API documentation")',
+								),
+							),
+						),
+						base_url: v.optional(
+							v.pipe(
+								v.string(),
+								v.description(
+									'Direct URL to API documentation (e.g., "https://docs.stripe.com/api")',
+								),
+							),
+						),
+						depth: v.optional(
+							v.pipe(
+								v.union([v.literal('basic'), v.literal('advanced')]),
+								v.description(
+									'Crawl depth: basic (faster, fewer pages) or advanced (comprehensive)',
+								),
+							),
+						),
+						max_pages: v.optional(
+							v.pipe(
+								v.number(),
+								v.description('Maximum pages to crawl'),
+							),
+						),
+					}),
+				},
+				async ({ query, base_url, depth, max_pages }) => {
+					try {
+						const result =
+							await this.api_doc_context_provider!.extract_api_context(
+								query,
+								base_url,
+								depth,
+								max_pages,
+							);
+						return {
+							content: [
+								{
+									type: 'text' as const,
+									text: JSON.stringify(result, null, 2),
+								},
+							],
+						};
+					} catch (error) {
+						const error_response = create_error_response(
+							error as Error,
+						);
+						return {
+							content: [
+								{
+									type: 'text' as const,
+									text: error_response.error,
+								},
+							],
+							isError: true,
+						};
+					}
+				},
+			);
+		}
 	}
 }
 
@@ -527,4 +611,10 @@ export const register_enhancement_provider = (
 	provider: EnhancementProvider,
 ) => {
 	registry.register_enhancement_provider(provider);
+};
+
+export const register_api_doc_context_provider = (
+	provider: ApiDocContextProvider,
+) => {
+	registry.register_api_doc_context_provider(provider);
 };
